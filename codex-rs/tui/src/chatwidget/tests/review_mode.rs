@@ -365,6 +365,7 @@ async fn restore_thread_input_state_restores_pending_steers_without_downgrading_
     let expected_compare_key = PendingSteerCompareKey {
         message: "hidden IDE context\npending steer".to_string(),
         image_count: 0,
+        audio_count: 0,
     };
     let mut pending_steer_compare_keys = VecDeque::new();
     pending_steer_compare_keys.push_back(expected_compare_key.clone());
