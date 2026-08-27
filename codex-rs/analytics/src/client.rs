@@ -82,6 +82,14 @@ const ANALYTICS_EVENTS_TIMEOUT: Duration = Duration::from_secs(10);
 const ANALYTICS_EVENTS_FLUSH_TIMEOUT: Duration = Duration::from_secs(25);
 const ANALYTICS_EVENT_DEDUPE_MAX_KEYS: usize = 4096;
 
+static ANALYTICS_DROPPED_EVENTS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
+/// Returns the number of analytics events dropped due to a full queue.
+pub fn analytics_dropped_events() -> u64 {
+    ANALYTICS_DROPPED_EVENTS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub(crate) enum AnalyticsEventsQueueMessage {
     Fact(Box<AnalyticsFact>),
     Flush(oneshot::Sender<()>),
@@ -188,8 +196,8 @@ impl AnalyticsEventsQueue {
             .try_send(AnalyticsEventsQueueMessage::Fact(Box::new(input)))
             .is_err()
         {
-            //TODO: add a metric for this
-            tracing::warn!("dropping analytics events: queue is full");
+            let dropped = ANALYTICS_DROPPED_EVENTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+            tracing::warn!(dropped, "dropping analytics events: queue is full");
         }
     }
 
